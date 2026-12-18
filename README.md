@@ -1,25 +1,37 @@
-# x402 Solana Payment Channels Monorepo
+# solana-payment-channel-kit
 
-## [BoberPay](https://boberpay.com/)
+USDC payment channels for [x402](https://github.com/coinbase/x402) on Solana. A client deposits once,
+then pays for each API request with a signed off-chain voucher. The server claims on-chain whenever it chooses,
+and either side can open a dispute.
 
-**Production-grade payment channels implementation for the x402 protocol on Solana**
+**[Live demo: on-chain x402 vs payment channel, side by side](https://x402-solana-website.vercel.app)**
 
-Enable efficient micropayments with 99.8% cost reduction for high-frequency API access.
+| | |
+|---|---|
+| Program | [`CEVo4h4qnZkJVgzahQ9XwYz7a8NuCWdFcoiYiX6mZS1t`](https://explorer.solana.com/address/CEVo4h4qnZkJVgzahQ9XwYz7a8NuCWdFcoiYiX6mZS1t?cluster=devnet) (devnet) |
+| Instructions | `open_channel` · `add_funds` · `claim_payment` · `close_channel` · `dispute_channel` · `dispute_close` · `resolve_dispute` |
+| Signatures | Ed25519, checked through the instructions sysvar |
+| SDKs | [`@solana-payment-channel/core`](https://www.npmjs.com/package/@solana-payment-channel/core) · [`server`](https://www.npmjs.com/package/@solana-payment-channel/server) (Express, NestJS, Fastify) · [`client`](https://www.npmjs.com/package/@solana-payment-channel/client) |
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9+-blue.svg)](https://www.typescriptlang.org/)
-[![Solana](https://img.shields.io/badge/Solana-1.18+-green.svg)](https://solana.com/)
-[![Anchor](https://img.shields.io/badge/Anchor-0.31+-purple.svg)](https://www.anchor-lang.com/)
+Build the program (needs Rust, the Solana CLI and Anchor):
 
-## 🎯 What is This?
+```bash
+git clone https://github.com/BOBER3r/solana-payment-channel-kit && cd solana-payment-channel-kit && pnpm install && anchor build
+```
 
-This monorepo provides a complete payment channels solution for the x402 payment protocol on Solana, enabling:
-
-- **Off-chain micropayments** with on-chain settlement
-- **99.8% cost reduction** for high-frequency API access
-- **Instant payments** (no blockchain confirmation wait)
-- **Automatic fallback** to regular x402 when channels aren't beneficial
-- **Comprehensive** Anchor program, TypeScript SDKs, and framework integrations
+```mermaid
+sequenceDiagram
+  participant C as Client / agent
+  participant S as API server
+  participant P as payment_channel program
+  C->>P: open_channel (deposit USDC)
+  loop each request
+    C->>S: request + signed voucher (cumulative amount, nonce)
+    S-->>C: response
+  end
+  S->>P: claim_payment (latest voucher)
+  C->>P: close_channel (refund remainder)
+```
 
 ## 📦 Packages
 
@@ -49,8 +61,8 @@ This monorepo provides a complete payment channels solution for the x402 payment
 
 ```bash
 # Clone the repository
-git clone https://github.com/BOBER3r/x402-payment-channels.git
-cd x402-payment-channels
+git clone https://github.com/BOBER3r/solana-payment-channel-kit.git
+cd solana-payment-channel-kit
 
 # Install dependencies (uses pnpm workspaces)
 pnpm install
@@ -212,7 +224,7 @@ Savings: 99.8% cheaper, 400x faster
 
 ```
 ┌─────────────────┐
-│  Client App     │  Uses @x402-channels/client
+│  Client App     │  Uses @solana-payment-channel/client
 │  (Browser/Node) │  Automatic payment routing
 └────────┬────────┘
          │
@@ -220,7 +232,7 @@ Savings: 99.8% cheaper, 400x faster
          │
          ↓
 ┌─────────────────┐
-│  Server API     │  Uses @x402-channels/server
+│  Server API     │  Uses @solana-payment-channel/server
 │  (Express/      │  Verifies channels or x402
 │   NestJS)       │
 └────────┬────────┘
@@ -287,7 +299,7 @@ await client.fetch('https://new-api.example.com/data');
 ## 📋 Project Structure
 
 ```
-x402-payment-channels/
+solana-payment-channel-kit/
 ├── programs/                      # Solana programs (Rust/Anchor)
 │   └── payment-channel/
 │       ├── src/
@@ -389,6 +401,9 @@ pnpm clean
 
 ### Testing
 
+The program tests (`pnpm test:programs`, `anchor test`) do not pass on a fresh clone yet: `Anchor.toml` needs a
+validator `url` to clone the USDC mint from. `anchor build` from the repo root works.
+
 ```bash
 # Unit tests
 pnpm test
@@ -398,7 +413,7 @@ cd programs/payment-channel
 anchor test
 
 # Test specific package
-pnpm --filter @x402-channels/core test
+pnpm --filter @solana-payment-channel/core test
 
 # Test with coverage
 pnpm test -- --coverage
@@ -583,11 +598,8 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 - **Documentation**: [Full docs](README.md)
 - **Examples**: [Complete examples](examples/)
-- **Issues**: [GitHub Issues](https://github.com/BOBER3r/x402-payment-channels/issues)
-- **Discord**: [Join our community](#)
+- **Issues**: [GitHub Issues](https://github.com/BOBER3r/solana-payment-channel-kit/issues)
 
 ---
 
-Made with ❤️ for the Solana ecosystem
-
-**⚡️ 99.8% cheaper • ⚡️ 400x faster • ⚡️ In Development**
+Built by [@BOBER3r](https://github.com/BOBER3r). I build Solana programs and USDC payment flows in 5-day fixed-scope engagements.
